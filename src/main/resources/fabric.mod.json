@@ -13,7 +13,8 @@
 	},
 	"environment": "server",
 	"mixins": [
-		"${modId}.mixins.json"
+		"${modId}.mixins.json",
+		"${modId}.compat.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

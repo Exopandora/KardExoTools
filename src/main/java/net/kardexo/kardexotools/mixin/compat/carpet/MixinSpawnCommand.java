@@ -1,4 +1,4 @@
-package net.kardexo.kardexotools.mixin;
+package net.kardexo.kardexotools.mixin.compat.carpet;
 
 import carpet.commands.SpawnCommand;
 import com.mojang.brigadier.CommandDispatcher;
@@ -24,7 +24,8 @@ public class MixinSpawnCommand
 	(
 		method = "register",
 		at = @At("TAIL"),
-		remap = false
+		remap = false,
+		require = 0
 	)
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext, CallbackInfo ci)
 	{

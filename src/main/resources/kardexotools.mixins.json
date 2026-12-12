@@ -17,8 +17,7 @@
 		"MixinPlayerList",
 		"MixinServerGamePacketListenerImpl",
 		"MixinServerPlayer",
-		"MixinServerPlayerGameMode",
-		"MixinSpawnCommand"
+		"MixinServerPlayerGameMode"
 	],
 	"injectors": {
 		"defaultRequire": 1

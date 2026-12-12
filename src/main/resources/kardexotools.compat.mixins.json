@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"minVersion": "0.8.7",
+	"package": "net.kardexo.kardexotools.mixin.compat",
+	"compatibilityLevel": "JAVA_21",
+	"server": [
+		"carpet.MixinSpawnCommand"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
