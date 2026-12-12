@@ -1,11 +1,12 @@
 package net.kardexo.kardexotools.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 
 public class PackCommand
@@ -16,11 +17,11 @@ public class PackCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("pack")
-			.requires(source -> KardExo.CONFIG.getData().isPackCommandEnabled())
-			.then(Commands.argument("count", IntegerArgumentType.integer(1))
-				.executes(context -> pack(context.getSource(), IntegerArgumentType.getInteger(context, "count"), 64))
-				.then(Commands.argument("stackSize", IntegerArgumentType.integer(1, MAX_STACK_SIZE))
-					.executes(context -> pack(context.getSource(), IntegerArgumentType.getInteger(context, "count"), IntegerArgumentType.getInteger(context, "stackSize"))))));
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isPackCommandEnabled())))
+			.then(Commands.argument("count", IntegerArgument.integer(1))
+				.executes(context -> pack(context.getSource(), IntegerArgument.getInteger(context, "count"), 64))
+				.then(Commands.argument("stackSize", IntegerArgument.integer(1, MAX_STACK_SIZE))
+					.executes(context -> pack(context.getSource(), IntegerArgument.getInteger(context, "count"), IntegerArgument.getInteger(context, "stackSize"))))));
 	}
 	
 	private static int pack(CommandSourceStack source, int count, int stackSize) throws CommandSyntaxException

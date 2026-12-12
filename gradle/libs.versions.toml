@@ -1,7 +1,7 @@
 [versions]
-minecraft = "26.3"
-fabric-loader = "0.19.5"
-carpet = "26.3"
+minecraft = "26.4"
+fabric-loader = "0.20.1"
+carpet = "26.4"
 commons-compress = "1.28.0"
 bigmath = "2.3.2"
 
@@ -13,6 +13,5 @@ apache-commons-compress = { module = "org.apache.commons:commons-compress", vers
 bigmath = { module = "ch.obermuhlner:big-math", version.ref = "bigmath" }
 
 [plugins]
-fabricloom = { id = "net.fabricmc.fabric-loom", version = "1.17-SNAPSHOT" }
-shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
-modpublishplugin = { id = "me.modmuss50.mod-publish-plugin", version = "2.2.0" }
+fabricloom = { id = "net.fabricmc.fabric-loom", version = "1.19-SNAPSHOT" }
+modpublishplugin = { id = "me.modmuss50.mod-publish-plugin", version = "2.2.1" }

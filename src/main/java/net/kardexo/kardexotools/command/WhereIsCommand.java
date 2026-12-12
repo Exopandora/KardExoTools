@@ -3,6 +3,7 @@ package net.kardexo.kardexotools.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.property.Property;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,7 +24,7 @@ public class WhereIsCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("whereis")
-			.requires(source -> KardExo.CONFIG.getData().isWhereisCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isWhereisCommandEnabled())))
 			.then(Commands.argument("target", EntityArgument.player())
 				.executes(context -> whereIs(context.getSource(), EntityArgument.getPlayer(context, "target")))));
 	}

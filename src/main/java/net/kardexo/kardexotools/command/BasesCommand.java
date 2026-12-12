@@ -1,26 +1,26 @@
 package net.kardexo.kardexotools.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.config.OwnerConfig;
 import net.kardexo.kardexotools.property.Property;
 import net.kardexo.kardexotools.tasks.BasesTickable;
 import net.kardexo.kardexotools.util.CommandUtils;
 import net.kardexo.kardexotools.util.PropertyUtils;
-import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -32,98 +32,97 @@ import org.spongepowered.include.com.google.common.base.Objects;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public class BasesCommand
 {
-	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext)
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("bases")
-			.requires(source -> KardExo.CONFIG.getData().isBasesCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isBasesCommandEnabled())))
 			.then(Commands.literal("add")
-				.then(Commands.argument("id", StringArgumentType.word())
+				.then(Commands.argument("id", StringArgument.word())
 					.then(Commands.argument("dimension", DimensionArgument.dimension())
 						.then(Commands.argument("from", BlockPosArgument.blockPos())
 							.then(Commands.argument("to", BlockPosArgument.blockPos())
 								.then(Commands.argument("owner", EntityArgument.player())
-									.executes(context -> add(context.getSource(), StringArgumentType.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), EntityArgument.getPlayer(context, "owner"), null))
-									.then(Commands.argument("displayName", ComponentArgument.textComponent(commandBuildContext))
-										.executes(context -> add(context.getSource(), StringArgumentType.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), EntityArgument.getPlayer(context, "owner"), ComponentArgument.getResolvedComponent(context, "displayName"))))))))))
+									.executes(context -> add(context.getSource(), StringArgument.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), EntityArgument.getPlayer(context, "owner"), null))
+									.then(Commands.argument("displayName", ComponentArgument.textComponent())
+										.executes(context -> add(context.getSource(), StringArgument.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), EntityArgument.getPlayer(context, "owner"), ComponentArgument.getResolvedComponent(context, "displayName"))))))))))
 			.then(Commands.literal("remove")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(BasesCommand::getSuggestions)
-					.executes(context -> remove(context.getSource(), StringArgumentType.getString(context, "id")))))
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestChildren())
+					.executes(context -> remove(context.getSource(), StringArgument.getString(context, "id")))))
 			.then(Commands.literal("messages")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(BasesCommand::getSuggestions)
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestChildren())
 					.then(Commands.literal("set")
 						.then(Commands.argument("owner", EntityArgument.player())
 							.then(Commands.literal("enter")
-								.then(Commands.argument("message", StringArgumentType.greedyString())
-									.executes(context -> setEnterMessage(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgumentType.getString(context, "message")))))
+								.then(Commands.argument("message", StringArgument.greedyString())
+									.executes(context -> setEnterMessage(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgument.getString(context, "message")))))
 							.then(Commands.literal("exit")
-								.then(Commands.argument("message", StringArgumentType.greedyString())
-									.executes(context -> setExitMessage(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgumentType.getString(context, "message")))))
+								.then(Commands.argument("message", StringArgument.greedyString())
+									.executes(context -> setExitMessage(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgument.getString(context, "message")))))
 							.then(Commands.literal("both")
-								.then(Commands.argument("message", StringArgumentType.greedyString())
-									.executes(context -> setBothMessages(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgumentType.getString(context, "message")))))))
+								.then(Commands.argument("message", StringArgument.greedyString())
+									.executes(context -> setBothMessages(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), StringArgument.getString(context, "message")))))))
 					.then(Commands.literal("reset")
 						.then(Commands.argument("owner", EntityArgument.player())
 							.then(Commands.literal("enter")
-								.executes(context -> setEnterMessage(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))
+								.executes(context -> setEnterMessage(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))
 							.then(Commands.literal("exit")
-								.executes(context -> setExitMessage(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))
+								.executes(context -> setExitMessage(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))
 							.then(Commands.literal("both")
-								.executes(context -> setBothMessages(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))))
+								.executes(context -> setBothMessages(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), null)))))
 					.then(Commands.literal("notify")
 						.then(Commands.argument("owner", EntityArgument.player())
-							.then(Commands.argument("notify", BoolArgumentType.bool())
-								.executes(context -> setNotify(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), BoolArgumentType.getBool(context, "notify"))))))))
+							.then(Commands.argument("notify", BooleanArgument.bool())
+								.executes(context -> setNotify(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "owner"), BooleanArgument.getBool(context, "notify"))))))))
 			.then(Commands.literal("owners")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(BasesCommand::getSuggestions)
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestChildren())
 					.then(Commands.literal("add")
 						.then(Commands.argument("player", EntityArgument.player())
-							.executes(context -> addOwner(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "player"), false))
-							.then(Commands.argument("creator", BoolArgumentType.bool())
-								.executes(context -> addOwner(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "player"), BoolArgumentType.getBool(context, "creator"))))))
+							.executes(context -> addOwner(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "player"), false))
+							.then(Commands.argument("creator", BooleanArgument.bool())
+								.executes(context -> addOwner(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "player"), BooleanArgument.getBool(context, "creator"))))))
 					.then(Commands.literal("remove")
 						.then(Commands.argument("player", EntityArgument.player())
-							.executes(context -> removeOwner(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "player")))))
+							.executes(context -> removeOwner(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "player")))))
 					.then(Commands.literal("set")
 						.then(Commands.argument("player", EntityArgument.player())
 							.then(Commands.literal("owner")
-								.executes(context -> setOwner(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "player"), false)))
+								.executes(context -> setOwner(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "player"), false)))
 							.then(Commands.literal("creator")
-								.executes(context -> setOwner(context.getSource(), StringArgumentType.getString(context, "id"), EntityArgument.getPlayer(context, "player"), true)))))))
+								.executes(context -> setOwner(context.getSource(), StringArgument.getString(context, "id"), EntityArgument.getPlayer(context, "player"), true)))))))
 			.then(Commands.literal("list")
 				.executes(context -> list(context.getSource())))
 			.then(Commands.literal("reload")
-				.requires(source -> Commands.LEVEL_OWNERS.check(source.permissions()))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
 					.executes(context -> reload(context.getSource())))
 			.then(Commands.literal("children")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(BasesCommand::getSuggestions)
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestBases())
 					.then(Commands.literal("add")
-						.then(Commands.argument("child", StringArgumentType.word())
+						.then(Commands.argument("child", StringArgument.word())
 							.then(Commands.argument("dimension", DimensionArgument.dimension())
 								.then(Commands.argument("from", BlockPosArgument.blockPos())
 									.then(Commands.argument("to", BlockPosArgument.blockPos())
-										.executes(context -> addChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
-										.then(Commands.argument("displayName", ComponentArgument.textComponent(commandBuildContext))
-											.executes(context -> addChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
+										.executes(context -> addChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
+										.then(Commands.argument("displayName", ComponentArgument.textComponent())
+											.executes(context -> addChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
 					.then(Commands.literal("remove")
-						.then(Commands.argument("child", StringArgumentType.word())
-							.suggests(BasesCommand::getChildSuggestions)
-							.executes(context -> removeChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child")))))
+						.then(Commands.argument("child", StringArgument.word())
+							.suggests(suggestChildren())
+							.executes(context -> removeChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child")))))
 					.then(Commands.literal("list")
-						.executes(context -> listChildren(context.getSource(), StringArgumentType.getString(context, "id"))))))
+						.executes(context -> listChildren(context.getSource(), StringArgument.getString(context, "id"))))))
 			.then(Commands.literal("protection")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(BasesCommand::getSuggestions)
-					.then(Commands.argument("enabled", BoolArgumentType.bool())
-						.executes(context -> setProtection(context.getSource(), StringArgumentType.getString(context, "id"), BoolArgumentType.getBool(context, "enabled")))))));
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestBases())
+					.then(Commands.argument("enabled", BooleanArgument.bool())
+						.executes(context -> setProtection(context.getSource(), StringArgument.getString(context, "id"), BooleanArgument.getBool(context, "enabled")))))));
 	}
 	
 	private static int add(CommandSourceStack source, String id, ServerLevel dimension, BoundingBox boundingBox, Player owner, Component displayName) throws CommandSyntaxException
@@ -379,7 +378,7 @@ public class BasesCommand
 	{
 		try
 		{
-			return PropertyCommand.list(source, getBase(id).getChildren());
+			return PropertyCommandHelper.list(source, getBase(id).getChildren());
 		}
 		catch(NoSuchElementException e)
 		{
@@ -409,7 +408,7 @@ public class BasesCommand
 	{
 		try
 		{
-			return PropertyCommand.list(source, KardExo.BASES.getData());
+			return PropertyCommandHelper.list(source, KardExo.BASES.getData());
 		}
 		catch(NoSuchElementException e)
 		{
@@ -462,13 +461,13 @@ public class BasesCommand
 		}
 	}
 	
-	private static CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException
+	private static SuggestionProvider<CommandSourceStack> suggestBases()
 	{
-		return SharedSuggestionProvider.suggest(KardExo.BASES.getData().keySet(), builder);
+		return SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(KardExo.BASES.getData().keySet(), builder));
 	}
 	
-	private static CompletableFuture<Suggestions> getChildSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException
+	private static SuggestionProvider<CommandSourceStack> suggestChildren()
 	{
-		return PropertyCommand.getChildSuggestions(KardExo.BASES, context, builder, StringArgumentType.getString(context, "id"));
+		return PropertyCommandHelper.suggestChildren(KardExo.BASES);
 	}
 }

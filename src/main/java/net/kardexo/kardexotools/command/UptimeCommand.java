@@ -1,8 +1,8 @@
 package net.kardexo.kardexotools.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.util.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -20,20 +20,20 @@ public class UptimeCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("uptime")
-			.requires(source -> KardExo.CONFIG.getData().isUptimeCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isUptimeCommandEnabled())))
 			.executes(context -> uptime(context.getSource())));
 	}
 	
-	private static int uptime(CommandSourceStack source) throws CommandSyntaxException
+	private static int uptime(CommandSourceStack source)
 	{
 		RuntimeMXBean bean = ManagementFactory.getRuntimeMXBean();
 		Duration duration = Duration.ofMillis(bean.getUptime());
-		String fomattedDuration = Util.format(duration);
+		String formattedDuration = Util.format(duration);
 		Instant start = Instant.ofEpochMilli(bean.getStartTime());
-		String formattedStart = DateTimeFormatter.ofPattern("YYYY-MM-dd HH:mm:ss")
+		String formattedStart = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 			.withZone(ZoneId.systemDefault())
 			.format(start);
-		source.sendSuccess(() -> Component.literal("Uptime: " + fomattedDuration + ", Start time: " + formattedStart), false);
+		source.sendSuccess(() -> Component.literal("Uptime: " + formattedDuration + ", Start time: " + formattedStart), false);
 		return (int) duration.toSeconds();
 	}
 }

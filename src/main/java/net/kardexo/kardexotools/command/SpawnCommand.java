@@ -3,6 +3,7 @@ package net.kardexo.kardexotools.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.util.CommandUtils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -16,7 +17,7 @@ public class SpawnCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("spawn")
-			.requires(source -> KardExo.CONFIG.getData().isSpawnCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isSpawnCommandEnabled())))
 			.executes(context -> execute(context.getSource())));
 	}
 	

@@ -3,6 +3,7 @@ package net.kardexo.kardexotools.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.config.PlayerConfig;
 import net.kardexo.kardexotools.config.PlayerHome;
 import net.kardexo.kardexotools.util.CommandUtils;
@@ -17,7 +18,7 @@ public class SetHomeCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("sethome")
-			.requires(source -> KardExo.CONFIG.getData().isSethomeCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isSethomeCommandEnabled())))
 			.executes(context -> setHome(context.getSource())));
 	}
 	

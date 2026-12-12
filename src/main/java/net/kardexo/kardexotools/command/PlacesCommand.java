@@ -1,78 +1,77 @@
 package net.kardexo.kardexotools.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.property.Property;
 import net.kardexo.kardexotools.util.CommandUtils;
 import net.kardexo.kardexotools.util.PropertyUtils;
-import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.NoSuchElementException;
-import java.util.concurrent.CompletableFuture;
 
 public class PlacesCommand
 {
-	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext)
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("places")
-			.requires(source -> KardExo.CONFIG.getData().isPlacesCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isPlacesCommandEnabled())))
 			.then(Commands.literal("add")
-				.requires(source -> Commands.LEVEL_OWNERS.check(source.permissions()))
-				.then(Commands.argument("id", StringArgumentType.word())
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
+				.then(Commands.argument("id", StringArgument.word())
 					.then(Commands.argument("dimension", DimensionArgument.dimension())
 						.then(Commands.argument("from", BlockPosArgument.blockPos())
 							.then(Commands.argument("to", BlockPosArgument.blockPos())
-								.executes(context -> add(context.getSource(), StringArgumentType.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
-								.then(Commands.argument("displayName", ComponentArgument.textComponent(commandBuildContext))
-									.executes(context -> add(context.getSource(), StringArgumentType.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
+								.executes(context -> add(context.getSource(), StringArgument.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
+								.then(Commands.argument("displayName", ComponentArgument.textComponent())
+									.executes(context -> add(context.getSource(), StringArgument.getString(context, "id"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
 			.then(Commands.literal("remove")
-				.requires(source -> Commands.LEVEL_OWNERS.check(source.permissions()))
-				.then(Commands.argument("id", StringArgumentType.word())
-					.executes(context -> remove(context.getSource(), StringArgumentType.getString(context, "id")))))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
+				.then(Commands.argument("id", StringArgument.word())
+					.executes(context -> remove(context.getSource(), StringArgument.getString(context, "id")))))
 			.then(Commands.literal("list")
 				.executes(context -> list(context.getSource())))
 			.then(Commands.literal("reload")
-				.requires(source -> Commands.LEVEL_OWNERS.check(source.permissions()))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
 				.executes(context -> reload(context.getSource())))
 			.then(Commands.literal("children")
-				.requires(source -> Commands.LEVEL_OWNERS.check(source.permissions()))
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(PlacesCommand::getSuggestions)
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestPlaces())
 					.then(Commands.literal("add")
-						.then(Commands.argument("child", StringArgumentType.word())
+						.then(Commands.argument("child", StringArgument.word())
 							.then(Commands.argument("dimension", DimensionArgument.dimension())
 								.then(Commands.argument("from", BlockPosArgument.blockPos())
 									.then(Commands.argument("to", BlockPosArgument.blockPos())
-										.executes(context -> addChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
-										.then(Commands.argument("displayName", ComponentArgument.textComponent(commandBuildContext))
-											.executes(context -> addChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
+										.executes(context -> addChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), null))
+										.then(Commands.argument("displayName", ComponentArgument.textComponent())
+											.executes(context -> addChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child"), DimensionArgument.getDimension(context, "dimension"), BoundingBox.fromCorners(BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to")), ComponentArgument.getResolvedComponent(context, "displayName")))))))))
 					.then(Commands.literal("remove")
-						.then(Commands.argument("child", StringArgumentType.word())
-							.suggests(PlacesCommand::getChildSuggestions)
-							.executes(context -> removeChild(context.getSource(), StringArgumentType.getString(context, "id"), StringArgumentType.getString(context, "child")))))
+						.then(Commands.argument("child", StringArgument.word())
+							.suggests(suggestChildren())
+							.executes(context -> removeChild(context.getSource(), StringArgument.getString(context, "id"), StringArgument.getString(context, "child")))))
 					.then(Commands.literal("list")
-						.executes(context -> listChildren(context.getSource(), StringArgumentType.getString(context, "id"))))))
+						.executes(context -> listChildren(context.getSource(), StringArgument.getString(context, "id"))))))
 			.then(Commands.literal("protection")
-				.then(Commands.argument("id", StringArgumentType.word())
-					.suggests(PlacesCommand::getSuggestions)
-					.then(Commands.argument("enabled", BoolArgumentType.bool())
-						.executes(context -> setProtection(context.getSource(), StringArgumentType.getString(context, "id"), BoolArgumentType.getBool(context, "enabled")))))));
+				.then(Commands.argument("id", StringArgument.word())
+					.suggests(suggestPlaces())
+					.then(Commands.argument("enabled", BooleanArgument.bool())
+						.executes(context -> setProtection(context.getSource(), StringArgument.getString(context, "id"), BooleanArgument.getBool(context, "enabled")))))));
 	}
 	
 	private static int add(CommandSourceStack source, String id, ServerLevel dimension, BoundingBox boundingBox, Component displayName) throws CommandSyntaxException
@@ -111,7 +110,7 @@ public class PlacesCommand
 	{
 		try
 		{
-			return PropertyCommand.list(source, KardExo.PLACES.getData());
+			return PropertyCommandHelper.list(source, KardExo.PLACES.getData());
 		}
 		catch(NoSuchElementException e)
 		{
@@ -174,7 +173,7 @@ public class PlacesCommand
 	{
 		try
 		{
-			return PropertyCommand.list(source, getPlace(id).getChildren());
+			return PropertyCommandHelper.list(source, getPlace(id).getChildren());
 		}
 		catch(NoSuchElementException e)
 		{
@@ -220,13 +219,13 @@ public class PlacesCommand
 		}
 	}
 	
-	private static CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException
+	private static SuggestionProvider<CommandSourceStack> suggestPlaces()
 	{
-		return SharedSuggestionProvider.suggest(KardExo.PLACES.getData().keySet(), builder);
+		return SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(KardExo.PLACES.getData().keySet(), builder));
 	}
 	
-	private static CompletableFuture<Suggestions> getChildSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException
+	private static SuggestionProvider<CommandSourceStack> suggestChildren()
 	{
-		return PropertyCommand.getChildSuggestions(KardExo.PLACES, context, builder, StringArgumentType.getString(context, "id"));
+		return PropertyCommandHelper.suggestChildren(KardExo.PLACES);
 	}
 }

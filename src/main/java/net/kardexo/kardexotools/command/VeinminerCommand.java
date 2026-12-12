@@ -3,6 +3,7 @@ package net.kardexo.kardexotools.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.kardexo.kardexotools.config.PlayerConfig;
 import net.kardexo.kardexotools.config.VeinConfig;
 import net.kardexo.kardexotools.util.BlockPredicateWrapper;
@@ -21,7 +22,7 @@ public class VeinminerCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("veinminer")
-			.requires(source -> KardExo.CONFIG.getData().isVeinminerCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isVeinminerCommandEnabled())))
 			.then(Commands.literal("on")
 				.executes(context -> VeinminerCommand.setVeinminer(context.getSource(), true)))
 			.then(Commands.literal("off")

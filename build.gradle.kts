@@ -1,11 +1,9 @@
 @file:Suppress("UnstableApiUsage")
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
 	id("java")
 	id("idea")
 	alias(libs.plugins.fabricloom)
-	alias(libs.plugins.shadow)
 	alias(libs.plugins.modpublishplugin)
 }
 
@@ -61,21 +59,24 @@ idea {
 	}
 }
 
-val shadowImplementation: Configuration = configurations.create("shadowImplementation")
-
-configurations["compileClasspath"].extendsFrom(shadowImplementation)
-configurations["runtimeClasspath"].extendsFrom(shadowImplementation)
-
 dependencies {
 	minecraft(libs.minecraft.fabric)
 	implementation(libs.fabric.loader)
 	implementation(libs.carpet.fabric)
-	shadowImplementation(libs.bigmath)
-	shadowImplementation(libs.apache.commons.compress)
+	implementation(libs.bigmath)
+	implementation(libs.apache.commons.compress)
+	include(libs.bigmath)
+	include(libs.apache.commons.compress)
 }
 
 loom {
+	serverOnlyMinecraftJar()
+	
 	accessWidenerPath = file("src/main/resources/kardexotools.accesswidener")
+	
+	runs {
+		remove(getByName("client"))
+	}
 }
 
 tasks.named<ProcessResources>("processResources") {
@@ -96,19 +97,6 @@ tasks.named<ProcessResources>("processResources") {
 	}
 }
 
-val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {
-	configurations = listOf(shadowImplementation)
-	from(sourceSets.main.get().output)
-	duplicatesStrategy = DuplicatesStrategy.INCLUDE
-	archiveClassifier = ""
-	enableAutoRelocation = true
-	relocationPrefix = "net.kardexo.kardexotools.include"
-}
-
-tasks.named<Jar>("jar") {
-	archiveClassifier = "dev"
-}
-
 tasks.withType<JavaCompile> {
 	options.encoding = "UTF-8"
 	options.release.set(JavaLanguageVersion.of(javaVersion).asInt())
@@ -127,7 +115,7 @@ tasks.withType<AbstractArchiveTask> {
 
 publishMods {
 	displayName = "$jarName-${libs.versions.minecraft.get()}-$modVersion"
-	file = tasks.named<ShadowJar>("shadowJar").get().archiveFile
+	file = tasks.jar.get().archiveFile
 	changelog = provider { file("changelog.txt").readText() }
 	modLoaders.add("fabric")
 	type = STABLE

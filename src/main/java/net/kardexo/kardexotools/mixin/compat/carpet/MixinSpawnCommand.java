@@ -5,7 +5,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import net.kardexo.kardexotools.KardExo;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +30,7 @@ public class MixinSpawnCommand
 	{
 		CommandNode<CommandSourceStack> root = dispatcher.getRoot().getChild("spawn");
 		root.getChildren().forEach(child -> MixinSpawnCommand.kardexotools$setRequirement(child, root.getRequirement()));
-		MixinSpawnCommand.kardexotools$setRequirement(root, source -> true);
+		MixinSpawnCommand.kardexotools$setRequirement(root, Commands.hasPermission(CommandPermissionLevels.LEVEL_ALL));
 	}
 	
 	@Unique

@@ -12,6 +12,7 @@
 		"MixinDedicatedServer",
 		"MixinMinecraftServer",
 		"MixinNetherWartBlock",
+		"MixinPermissionCheckTypes",
 		"MixinPlayer",
 		"MixinPlayerList",
 		"MixinServerGamePacketListenerImpl",

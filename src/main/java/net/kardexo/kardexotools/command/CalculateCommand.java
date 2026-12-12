@@ -3,8 +3,6 @@ package net.kardexo.kardexotools.command;
 import ch.obermuhlner.math.big.BigDecimalMath;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.LiteralMessage;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -12,8 +10,11 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.kardexo.kardexotools.KardExo;
 import net.kardexo.kardexotools.command.CalculateCommand.Expression.ParseException;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -46,13 +47,13 @@ public class CalculateCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		LiteralCommandNode<CommandSourceStack> calculate = dispatcher.register(Commands.literal("calculate")
-			.requires(source -> KardExo.CONFIG.getData().isCalculateCommandEnabled())
-			.then(Commands.argument("expression", StringArgumentType.greedyString())
-				.executes(context -> calculate(context, MATH_CONTEXT, StringArgumentType.getString(context, "expression"))))
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isCalculateCommandEnabled())))
+			.then(Commands.argument("expression", StringArgument.greedyString())
+				.executes(context -> calculate(context, MATH_CONTEXT, StringArgument.getString(context, "expression"))))
 			.then(Commands.literal("precise")
-				.then(Commands.argument("precision", IntegerArgumentType.integer(1))
-					.then(Commands.argument("expression", StringArgumentType.greedyString())
-						.executes(context -> calculate(context, new MathContext(IntegerArgumentType.getInteger(context, "precision")), StringArgumentType.getString(context, "expression")))))));
+				.then(Commands.argument("precision", IntegerArgument.integer(1))
+					.then(Commands.argument("expression", StringArgument.greedyString())
+						.executes(context -> calculate(context, new MathContext(IntegerArgument.getInteger(context, "precision")), StringArgument.getString(context, "expression")))))));
 		dispatcher.register(Commands.literal("calc")
 			.redirect(calculate));
 	}

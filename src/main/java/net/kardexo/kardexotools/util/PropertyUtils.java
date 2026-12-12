@@ -5,8 +5,8 @@ import net.kardexo.kardexotools.config.MapFile;
 import net.kardexo.kardexotools.config.OwnerConfig;
 import net.kardexo.kardexotools.property.Property;
 import net.kardexo.kardexotools.tasks.BasesTickable;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -131,7 +131,7 @@ public class PropertyUtils
 	
 	public static boolean hasPermission(CommandSourceStack source, String id, Player target, Map<String, Property> data)
 	{
-		return Commands.LEVEL_OWNERS.check(source.permissions()) || isCreator(CommandUtils.getUUID(source), id, data) || target != null && isOwner(CommandUtils.getUUID(source), id, data) && target.equals(source.getEntity());
+		return CommandPermissionLevels.LEVEL_OWNERS.check(source.permissions()) || isCreator(CommandUtils.getUUID(source), id, data) || target != null && isOwner(CommandUtils.getUUID(source), id, data) && target.equals(source.getEntity());
 	}
 	
 	public static Property getProperty(String id, Map<String, Property> data) throws NoSuchElementException

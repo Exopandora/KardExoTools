@@ -1,8 +1,8 @@
 package net.kardexo.kardexotools.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kardexo.kardexotools.KardExo;
+import net.kardexo.kardexotools.permissions.BooleanPermissionCheck;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -13,11 +13,11 @@ public class WorldTimeCommand
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		dispatcher.register(Commands.literal("worldtime")
-			.requires(source -> KardExo.CONFIG.getData().isWorldtimeCommandEnabled())
+			.requires(Commands.hasPermission(new BooleanPermissionCheck(() -> KardExo.CONFIG.getData().isWorldtimeCommandEnabled())))
 			.executes(context -> worldtime(context.getSource())));
 	}
 	
-	private static int worldtime(CommandSourceStack source) throws CommandSyntaxException
+	private static int worldtime(CommandSourceStack source)
 	{
 		source.sendSuccess(() -> Component.literal("World time: " + toWorldTime(source.getLevel().getOverworldClockTime())), false);
 		return 1;

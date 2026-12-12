@@ -34,7 +34,6 @@ import net.kardexo.kardexotools.tasks.ShutdownTask;
 import net.kardexo.kardexotools.tasks.TaskDispatcher;
 import net.kardexo.kardexotools.tasks.TaskScheduler;
 import net.kardexo.kardexotools.util.BlockPredicateWrapper;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +58,7 @@ import java.util.UUID;
 
 public class KardExo
 {
+	public static final String MOD_ID = "kardexotools";
 	public static final String VERSION = FabricLoader.getInstance().getModContainer("kardexotools")
 		.map(ModContainer::getMetadata)
 		.map(metadata -> metadata.getCustomValue("minecraft").getAsString() + "-" + metadata.getVersion().getFriendlyString())
@@ -100,22 +100,22 @@ public class KardExo
 		scheduler.start();
 	}
 	
-	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext)
+	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher)
 	{
 		MoonPhaseCommand.register(dispatcher);
 		WhereIsCommand.register(dispatcher);
 		BackupCommand.register(dispatcher);
 		WorldTimeCommand.register(dispatcher);
-		BasesCommand.register(dispatcher, commandBuildContext);
+		BasesCommand.register(dispatcher);
 		ResourceCommand.register(dispatcher);
 		CalculateCommand.register(dispatcher);
-		PlacesCommand.register(dispatcher, commandBuildContext);
+		PlacesCommand.register(dispatcher);
 		HomeCommand.register(dispatcher);
 		SetHomeCommand.register(dispatcher);
 		SpawnCommand.register(dispatcher);
 		VeinminerCommand.register(dispatcher);
 		UndoCommand.register(dispatcher);
-		KardExoCommand.register(dispatcher, commandBuildContext);
+		KardExoCommand.register(dispatcher);
 		PackCommand.register(dispatcher);
 		UptimeCommand.register(dispatcher);
 	}
