@@ -1,5 +1,5 @@
 [versions]
-minecraft = "26.4"
+minecraft = "26.4.1"
 fabric-loader = "0.20.1"
 carpet = "26.4"
 commons-compress = "1.28.0"
@@ -13,5 +13,5 @@ apache-commons-compress = { module = "org.apache.commons:commons-compress", vers
 bigmath = { module = "ch.obermuhlner:big-math", version.ref = "bigmath" }
 
 [plugins]
-fabricloom = { id = "net.fabricmc.fabric-loom", version = "1.19-SNAPSHOT" }
+fabricloom = { id = "net.fabricmc.fabric-loom", version = "1.20-SNAPSHOT" }
 modpublishplugin = { id = "me.modmuss50.mod-publish-plugin", version = "2.2.1" }
